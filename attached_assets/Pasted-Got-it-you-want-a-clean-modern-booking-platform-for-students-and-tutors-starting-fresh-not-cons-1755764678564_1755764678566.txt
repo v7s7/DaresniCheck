@@ -1,0 +1,316 @@
+Got it — you want a clean, modern booking platform for students and tutors, starting fresh (not constrained by your current code). Below is a complete, opinionated blueprint that’s production-ready in scope: product flows, tech stack, data model, key APIs, payments, notifications, and security. I also pulled patterns from established players so we copy what works and avoid their pitfalls.
+
+What great marketplaces do (benchmarks)
+
+Student books from the tutor’s public profile showing availability in the student’s local time; booking notices, advance windows, and buffers prevent bad experiences. (Preply: clear local-time schedule & trial booking; configurable booking notice windows. Calendly: timezone, buffers, increments). 
+Preply Help Center
++1
+Calendly Help Center
++1
+
+Discovery prioritizes tutors with availability, and students can request a time directly from that availability. (Tutorful exposes availability for search and requests; also highlights tutors who keep it fresh). 
+support.tutorful.co.uk
+Tutorful
+
+Payments: two common patterns:
+
+Charge upfront and hold funds until lesson completion (Preply subscription + lesson management). 
+Preply Help Center
+
+Charge after lesson submission by tutor (Wyzant). 
+Wyzant
+
+I strongly recommend upfront charging with Stripe Connect; it reduces no-shows and simplifies payout automation. 
+Stripe
+Stripe Docs
+
+Business model: percentage take rate per hour (Wyzant) or student access fee (Superprof). You can start with a transparent platform fee on top of tutor price. 
+Indeed
+Superprof
+
+Opinionated product design (what we’ll build)
+Roles & core flows
+
+Student
+
+Browse/search → filter by subject, price, rating, “next available.”
+
+Open a tutor profile → pick subject → date → time → pay → booking created (status pending).
+
+Manage bookings (reschedule/cancel within policy), join lesson, rate/review.
+
+Tutor
+
+Onboard (KYC via Stripe Connect), set subjects (hardcoded or selectable from catalog), set pricing per subject, and weekly recurring availability + overrides.
+
+See Requests (pending), Approve/Reject; manage Upcoming and mark Completed.
+
+Payouts flow automatically to their connected Stripe account after completion.
+
+Admin
+
+Manage users, bookings, disputes, refunds, fees, and featured tutors.
+
+Booking lifecycle (state machine)
+
+draft → pending (student paid) → approved (tutor confirms) → completed (after time passes) → paid_out
+Side paths: rejected, cancelled_student, cancelled_tutor, expired_pending (auto-cancel if no approval in N hours).
+
+Auto-expire pending in, e.g., 24h.
+
+Auto-complete sessions N hours after end time if not marked manually.
+
+Refund rules: configurable by lead time before start (e.g., full refund >24h, partial 24h–2h, no refund <2h).
+
+Availability model (what students see)
+
+Recurring weekly schedule (Mon–Sun with blocks like 09:00–12:00), time-zone aware.
+
+Overrides: add/remove slots for specific dates (vacations, extra hours).
+
+Booking rules: buffers, start increments, lead time, max per day/week — all first-class. (Calendly-style controls). 
+Calendly Help Center
++1
+
+Recommended stack (fast to ship, easy to maintain)
+
+Option A (my default): Next.js 15 (App Router, TypeScript) + Firebase + Stripe
+
+Frontend: Next.js (SSR for SEO on tutor pages), Tailwind, React Query.
+
+Auth: Firebase Auth (email/pass + OAuth).
+
+Data: Firestore (real-time, simple security rules) + Cloud Storage (images).
+
+Functions: Firebase Cloud Functions (webhooks, schedulers, emails).
+
+Payments: Stripe Connect (Standard accounts). 
+Stripe
+Stripe Docs
+
+Email/ICS: Resend or SendGrid; attach ICS invites on approval.
+
+(If you prefer SQL, swap in Supabase Postgres + Prisma; logic is identical.)
+
+Data model (Firestore collections)
+
+users/{uid}
+
+role: 'student'|'tutor'|'admin'
+
+name, bio, image, location, rating, ratingCount
+
+subjects: [{code:'math.algebra', name:'Algebra', price:12}] (hardcoded catalog → see below)
+
+stripe: {connectedAccountId, payoutsEnabled, detailsSubmitted}
+
+settings: {timeZone, leadTimeHours, buffers:{before:0, after:15}}
+
+availability_weekly/{tutorId}
+
+{ mon:[["09:00","12:00"]], tue:[], ... , slotIncrement:30 }
+
+availability_overrides/{tutorId_YYYY-MM-DD}
+
+{ date:'2025-08-24', add:["14:00","15:00"], remove:["10:00"] }
+
+bookings/{id}
+
+{ tutorId, tutorName, studentId, studentName, subjectCode, subjectName, pricePerHour, durationMin, startAt, endAt, status, payment: {intentId, amount, currency, platformFee, transferAmount}, createdAt }
+
+messages/{threadId}/items/{id} (optional chat)
+
+reviews/{bookingId}
+
+{ rating, comment, tutorId, studentId, createdAt }
+
+admin/metrics (computed rollups, optional)
+
+Composite indexes you’ll need (Firestore console → Indexes):
+
+bookings composite on (tutorId ASC, status ASC, startAt ASC) — tutor dashboards.
+
+bookings composite on (studentId ASC, status ASC, startAt ASC) — student dashboards.
+
+bookings composite on (tutorId ASC, startAt ASC) — conflict checks.
+
+Subject catalog (hardcoded + selectable by tutor)
+
+Keep a single source of truth and render in both Tutor UI and Student booking wizard.
+
+// lib/subjects.ts
+export const SUBJECTS = [
+  { code: 'math.algebra', name: 'Algebra' },
+  { code: 'math.calculus', name: 'Calculus' },
+  { code: 'eng.grammar',  name: 'English Grammar' },
+  { code: 'eng.writing',  name: 'Essay Writing' },
+  // add as needed
+] as const;
+
+
+Tutor Profile → Subjects tab
+
+UI lets tutor toggle subjects from SUBJECTS, set price per subject (default fallback: base hourly price).
+
+Persist to users/{uid}.subjects.
+
+Student Booking Wizard
+
+Reads tutor.subjects to show only what that tutor teaches.
+
+Computes price preview: subject-specific price × duration.
+
+End-to-end booking flow (with Stripe Connect)
+
+Student chooses slot → creates booking with status='pending'.
+
+Backend creates a Payment Intent for (price × duration + platform fee) and confirms with the student card. Funds are captured immediately and transferred to tutor’s connected account per your split (or captured on approval — your call). 
+Stripe Docs
+
+Tutor approves → send calendar invites & emails.
+
+After session → automatically mark completed → trigger transfer/payout (or capture if you chose “authorize on creation”).
+
+Student leaves a review; tutor rating updates.
+
+Firestore security (sketch)
+
+users:
+
+Read: public fields for tutor listing; private fields guarded.
+
+Write: a user can write only their own doc; admins can write all.
+
+availability_weekly / availability_overrides:
+
+Write allowed only to the tutor’s own docs.
+
+bookings:
+
+Create: student only.
+
+Read: participant (student or tutor) and admin.
+
+Update:
+
+Student can cancel their own future booking via a controlled field.
+
+Tutor can change status from pending → approved and mark completed.
+
+Payment fields writeable only by server (Functions).
+
+Critical Cloud Functions (server)
+
+onBookingCreate
+
+Validate slot is free (tutorId + startAt).
+
+Create/confirm Stripe Payment Intent (with platform fee & transfer).
+
+Send notification to tutor (email + in-app).
+
+approveBooking(bookingId) HTTPS callable
+
+Double-check conflicts; mark approved; send ICS invites to both parties.
+
+cron:expirePendings (every 15 min)
+
+Find pending older than 24h; cancel and refund.
+
+cron:autoComplete (every 15 min)
+
+Mark past approved as completed after end time; trigger transfer/capture if you held funds.
+
+onBookingCancel
+
+Apply refund policy; email both parties.
+
+onReviewCreate
+
+Update tutor’s rolling rating/ count.
+
+UX you need (minimal, effective)
+
+Public site
+
+Home (search filters: subject, price range, min rating, next available)
+
+Tutor Profile (bio, subjects/prices, ratings, availability calendar, “Book now”)
+
+Student
+
+Dashboard: Upcoming, History, Payments
+
+Booking detail: reschedule/cancel (policy shows clear refund window)
+
+Tutor
+
+Dashboard: Requests, Upcoming, Availability, Subjects, Profile
+
+Availability: Weekly schedule editor + date overrides (far better than one-off slots)
+
+Admin
+
+Users, Bookings (filters by state), Payouts, Disputes, Feature flags
+
+Time & timezone correctness
+
+Store all times as UTC instants (startAt, endAt).
+
+Derive local display using each user’s settings.timeZone.
+
+Enforce lead time and buffers at booking time (e.g., no bookings within 2h, 15m buffer between). (Common best practice in booking tools). 
+Calendly Help Center
++1
+
+Payments & fees (example)
+
+Currency: BHD (or USD globally).
+
+Student pays: duration * pricePerHour + platformFee
+
+Stripe Connect split: transferAmount = duration * pricePerHour * (1 - tutorCommission)
+
+Platform takes: platformFee + tutorCommission% (transparent; don’t hide it — trust builds). 
+Stripe
+
+Implementation starter (file map)
+/app
+  /tutors/[id]/page.tsx         # public tutor profile + booking wizard
+  /dashboard/student/*          # upcoming, history
+  /dashboard/tutor/*            # requests, upcoming, availability, subjects
+  /api/bookings/*               # server actions / routes
+/lib
+  /firebase.ts
+  /stripe.ts
+  /subjects.ts
+  /availability.ts              # build slots from weekly+overrides
+  /time.ts                      # UTC helpers, lead-time, buffers
+/components
+  BookingWizard.tsx
+  WeeklyAvailabilityEditor.tsx
+  SubjectsEditor.tsx
+  TutorCard.tsx
+
+Key queries (Firestore)
+
+Tutor page: users doc + current month expanded slots from availability_weekly + overrides (expand server-side and cache for 24h).
+
+Student Upcoming: bookings where studentId==uid and status in ['pending','approved'] and startAt>=now (needs index).
+
+Tutor Requests: bookings where tutorId==uid and status=='pending'.
+
+Tutor Upcoming: bookings where tutorId==uid and status=='approved' and startAt>=now (needs index).
+
+Why this will “feel easy” to your users
+
+Tutors set once (subjects, weekly hours) and only tweak overrides — no manual day-by-day slot management. (Matches what wins in Calendly & tutoring platforms). 
+Calendly Help Center
++1
+
+Students see real availability in their local time, pick a subject and time in seconds, and pay once — no messaging ping-pong. (Preply/Wyzant style). 
+Preply Help Center
+Wyzant
+
+Platform auto-handles payouts and status changes — less manual admin. 
+Stripe Docs
