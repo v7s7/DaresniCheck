@@ -11,9 +11,9 @@
   --card-foreground: hsl(210, 25%, 7.8431%);
   --popover: hsl(0, 0%, 100%);
   --popover-foreground: hsl(210, 25%, 7.8431%);
-  --primary: hsl(239.4, 85.7%, 59.8%);
+  --primary: hsl(350, 69%, 36%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(184.3, 100%, 39.2%);
+  --secondary: hsl(0, 0%, 13%);
   --secondary-foreground: hsl(0, 0%, 100%);
   --muted: hsl(240, 1.9608%, 90%);
   --muted-foreground: hsl(210, 25%, 7.8431%);
@@ -25,20 +25,20 @@
   --destructive-foreground: hsl(0, 0%, 100%);
   --border: hsl(214.3, 31.8%, 91.4%);
   --input: hsl(214.3, 31.8%, 91.4%);
-  --ring: hsl(239.4, 85.7%, 59.8%);
-  --chart-1: hsl(239.4, 85.7%, 59.8%);
+  --ring: hsl(350, 69%, 36%);
+  --chart-1: hsl(350, 69%, 36%);
   --chart-2: hsl(142.1, 76.2%, 36.3%);
   --chart-3: hsl(42.9, 92.5%, 55.5%);
   --chart-4: hsl(184.3, 100%, 39.2%);
   --chart-5: hsl(356.3, 90.6%, 54.3%);
   --sidebar: hsl(0, 0%, 100%);
   --sidebar-foreground: hsl(210, 25%, 7.8431%);
-  --sidebar-primary: hsl(239.4, 85.7%, 59.8%);
+  --sidebar-primary: hsl(350, 69%, 36%);
   --sidebar-primary-foreground: hsl(0, 0%, 100%);
   --sidebar-accent: hsl(214.3, 31.8%, 91.4%);
   --sidebar-accent-foreground: hsl(210, 25%, 7.8431%);
   --sidebar-border: hsl(214.3, 31.8%, 91.4%);
-  --sidebar-ring: hsl(239.4, 85.7%, 59.8%);
+  --sidebar-ring: hsl(350, 69%, 36%);
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
@@ -62,10 +62,10 @@
   --card-foreground: hsl(0, 0%, 85.1%);
   --popover: hsl(0, 0%, 0%);
   --popover-foreground: hsl(200, 6.7%, 91.2%);
-  --primary: hsl(239.4, 85.7%, 59.8%);
+  --primary: hsl(350, 69%, 36%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(195, 15.4%, 94.9%);
-  --secondary-foreground: hsl(210, 25%, 7.8431%);
+  --secondary: hsl(0, 0%, 13%);
+  --secondary-foreground: hsl(0, 0%, 100%);
   --muted: hsl(0, 0%, 9.4%);
   --muted-foreground: hsl(210, 3.4%, 46.3%);
   --accent: hsl(205.7, 70%, 7.8%);
@@ -74,20 +74,20 @@
   --destructive-foreground: hsl(0, 0%, 100%);
   --border: hsl(210, 5.3%, 14.9%);
   --input: hsl(207.7, 27.7%, 18.4%);
-  --ring: hsl(239.4, 85.7%, 59.8%);
-  --chart-1: hsl(239.4, 85.7%, 59.8%);
+  --ring: hsl(350, 69%, 36%);
+  --chart-1: hsl(350, 69%, 36%);
   --chart-2: hsl(142.1, 76.2%, 36.3%);
   --chart-3: hsl(42.9, 92.5%, 55.5%);
   --chart-4: hsl(184.3, 100%, 39.2%);
   --chart-5: hsl(356.3, 90.6%, 54.3%);
   --sidebar: hsl(228, 9.8%, 10%);
   --sidebar-foreground: hsl(0, 0%, 85.1%);
-  --sidebar-primary: hsl(239.4, 85.7%, 59.8%);
+  --sidebar-primary: hsl(350, 69%, 36%);
   --sidebar-primary-foreground: hsl(0, 0%, 100%);
   --sidebar-accent: hsl(205.7, 70%, 7.8%);
   --sidebar-accent-foreground: hsl(203.8, 87.6%, 52.5%);
   --sidebar-border: hsl(205.7, 15.8%, 26.1%);
-  --sidebar-ring: hsl(239.4, 85.7%, 59.8%);
+  --sidebar-ring: hsl(350, 69%, 36%);
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
@@ -114,7 +114,7 @@
 
 /* Custom gradient for hero section matching design */
 .hero-gradient {
-  background: linear-gradient(135deg, hsl(239.4, 85.7%, 59.8%) 0%, hsl(267, 100%, 50%) 100%);
+  background: linear-gradient(135deg, hsl(350, 69%, 36%) 0%, hsl(350, 69%, 26%) 100%);
 }
 
 /* Custom styles for booking wizard steps */
@@ -175,10 +175,10 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: hsl(239.4, 85.7%, 59.8%);
+  background: hsl(350, 69%, 36%);
   border-radius: 4px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: hsl(239.4, 85.7%, 55%);
+  background: hsl(350, 69%, 32%);
 }

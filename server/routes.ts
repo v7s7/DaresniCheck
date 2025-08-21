@@ -251,34 +251,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe payment routes
-  app.post("/api/create-payment-intent", isAuthenticated, async (req: any, res) => {
-    try {
-      const { amount, bookingId } = req.body;
-      const userId = req.user.claims.sub;
-      
-      const booking = await storage.getBookingById(bookingId);
-      if (!booking || booking.studentId !== userId) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-      
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents
-        currency: "usd",
-        metadata: { bookingId },
-      });
-      
-      // Update booking with payment intent
-      await storage.updateBookingStatus(bookingId, 'pending', {
-        paymentIntentId: paymentIntent.id,
-        totalAmount: amount.toString(),
-      });
-      
-      res.json({ clientSecret: paymentIntent.client_secret });
-    } catch (error: any) {
-      console.error("Error creating payment intent:", error);
-      res.status(500).json({ message: "Error creating payment intent: " + error.message });
-    }
-  });
+  // Payment functionality removed - bookings are created without payment processing
 
   // Admin routes
   app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
@@ -288,13 +261,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
       
-      // Get basic stats (simplified for now)
+      // Get comprehensive stats
       const tutors = await storage.getTutors();
+      const bookings = await storage.getAllBookings();
+      const totalUsers = await storage.getTotalUserCount();
+      
+      const activeBookings = bookings.filter(b => ['pending', 'approved'].includes(b.status)).length;
+      const monthlyRevenue = bookings
+        .filter(b => b.status === 'completed' && b.totalAmount)
+        .reduce((sum, b) => sum + parseFloat(b.totalAmount || '0'), 0);
+      
       const stats = {
-        totalUsers: tutors.length,
+        totalUsers,
         activeTutors: tutors.length,
-        activeBookings: 0, // Would need additional query
-        monthlyRevenue: 0, // Would need additional query
+        activeBookings,
+        monthlyRevenue,
       };
       
       res.json(stats);

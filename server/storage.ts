@@ -24,6 +24,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserStripeInfo(userId: string, stripeInfo: { customerId?: string; connectedAccountId?: string }): Promise<User>;
+  getTotalUserCount(): Promise<number>;
   
   // Tutor operations
   getTutors(filters?: { subject?: string; minRating?: number; maxPrice?: number }): Promise<User[]>;
@@ -41,6 +42,7 @@ export interface IStorage {
   getBookingById(id: string): Promise<Booking | undefined>;
   getBookingsByStudent(studentId: string): Promise<Booking[]>;
   getBookingsByTutor(tutorId: string): Promise<Booking[]>;
+  getAllBookings(): Promise<Booking[]>;
   getPendingBookings(tutorId: string): Promise<Booking[]>;
   updateBookingStatus(id: string, status: string, paymentData?: any): Promise<Booking>;
   
@@ -90,15 +92,26 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getTotalUserCount(): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`COUNT(*)::integer` })
+      .from(users);
+    return result[0].count;
+  }
+
   // Tutor operations
   async getTutors(filters?: { subject?: string; minRating?: number; maxPrice?: number }): Promise<User[]> {
-    let query = db.select().from(users).where(eq(users.role, 'tutor'));
+    const conditions = [eq(users.role, 'tutor')];
     
     if (filters?.minRating) {
-      query = query.where(gte(users.rating, filters.minRating.toString()));
+      conditions.push(gte(users.rating, filters.minRating.toString()));
     }
     
-    return await query.orderBy(desc(users.rating));
+    return await db
+      .select()
+      .from(users)
+      .where(and(...conditions))
+      .orderBy(desc(users.rating));
   }
 
   async getTutorById(id: string): Promise<User | undefined> {
@@ -162,6 +175,13 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(bookings)
       .where(eq(bookings.tutorId, tutorId))
+      .orderBy(desc(bookings.startAt));
+  }
+
+  async getAllBookings(): Promise<Booking[]> {
+    return await db
+      .select()
+      .from(bookings)
       .orderBy(desc(bookings.startAt));
   }
 

@@ -28,12 +28,25 @@ export default function AdminDashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: stats = {}, isLoading: statsLoading } = useQuery({
+  const { data: stats = { totalUsers: 0, activeTutors: 0, activeBookings: 0, monthlyRevenue: 0 }, isLoading: statsLoading } = useQuery<{
+    totalUsers: number;
+    activeTutors: number;
+    activeBookings: number;
+    monthlyRevenue: number;
+  }>({
     queryKey: ['/api/admin/stats'],
     enabled: isAuthenticated && user?.role === 'admin',
   });
 
-  const { data: tutors = [] } = useQuery({
+  const { data: tutors = [] } = useQuery<Array<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: string;
+    rating?: string;
+    profileImageUrl?: string;
+  }>>({
     queryKey: ['/api/tutors'],
     enabled: isAuthenticated && user?.role === 'admin',
   });

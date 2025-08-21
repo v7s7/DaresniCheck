@@ -31,13 +31,13 @@ export function NavigationHeader() {
               <div className="flex items-baseline space-x-4">
                 {navigation.map((item) => (
                   <Link key={item.name} href={item.href}>
-                    <a className={`px-3 py-2 text-sm font-medium transition-colors ${
+                    <span className={`px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
                       location === item.href
                         ? 'text-primary'
                         : 'text-gray-500 hover:text-primary'
                     }`}>
                       {item.name}
-                    </a>
+                    </span>
                   </Link>
                 ))}
               </div>
@@ -70,17 +70,15 @@ export function NavigationHeader() {
                     </p>
                   </div>
                   <DropdownMenuItem asChild>
-                    <Link href="/dashboard">
-                      <a className="w-full">
-                        {user?.role === 'student' ? 'Student Dashboard' :
-                         user?.role === 'tutor' ? 'Tutor Dashboard' :
-                         'Admin Dashboard'}
-                      </a>
+                    <Link href="/dashboard" className="w-full">
+                      {user?.role === 'student' ? 'Student Dashboard' :
+                       user?.role === 'tutor' ? 'Tutor Dashboard' :
+                       'Admin Dashboard'}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/profile">
-                      <a className="w-full">Profile Settings</a>
+                    <Link href="/profile" className="w-full">
+                      Profile Settings
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
@@ -96,11 +94,11 @@ export function NavigationHeader() {
                 >
                   Log In
                 </a>
-                <a href="/api/login">
-                  <Button className="bg-primary hover:bg-blue-700">
+                <Button asChild className="bg-primary hover:bg-primary/90">
+                  <a href="/api/login">
                     Sign Up
-                  </Button>
-                </a>
+                  </a>
+                </Button>
               </>
             )}
 
@@ -123,8 +121,8 @@ export function NavigationHeader() {
             <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 border-t border-gray-200">
               {navigation.map((item) => (
                 <Link key={item.name} href={item.href}>
-                  <a 
-                    className={`block px-3 py-2 text-base font-medium transition-colors ${
+                  <span 
+                    className={`block px-3 py-2 text-base font-medium transition-colors cursor-pointer ${
                       location === item.href
                         ? 'text-primary'
                         : 'text-gray-500 hover:text-primary'
@@ -132,7 +130,7 @@ export function NavigationHeader() {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     {item.name}
-                  </a>
+                  </span>
                 </Link>
               ))}
             </div>

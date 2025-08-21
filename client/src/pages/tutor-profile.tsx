@@ -20,7 +20,29 @@ export default function TutorProfile() {
 
   const tutorId = params?.id;
 
-  const { data: tutor, isLoading } = useQuery({
+  const { data: tutor, isLoading } = useQuery<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    bio?: string;
+    rating?: string;
+    ratingCount?: number;
+    location?: string;
+    profileImageUrl?: string;
+    subjects?: Array<{
+      id: string;
+      name: string;
+      code: string;
+      pricePerHour: string;
+    }>;
+    reviews?: Array<{
+      id: string;
+      rating: number;
+      comment?: string;
+      createdAt: string;
+    }>;
+  }>({
     queryKey: ['/api/tutors', tutorId],
     enabled: !!tutorId,
   });
